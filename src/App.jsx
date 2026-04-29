@@ -1,6 +1,6 @@
 
 import React, { useState, useRef, useEffect } from "react";
-import { checkConnection, createCause, donateToCause, getCause, listCauses, getDonorTotal, getTopDonation, getCauseCount } from "../lib/stellar.js";
+import { checkConnection, connectWallet, createCause, donateToCause, getCause, listCauses, getDonorTotal, getTopDonation, getCauseCount } from "../lib/nero.js";
 import "./App.css";
 
 const toOutput = (value) => {
@@ -51,7 +51,10 @@ export default function App() {
     };
 
     const onConnect = () => runAction("connect", async () => {
-        const user = await checkConnection();
+        let user = await checkConnection();
+        if (!user) {
+            user = await connectWallet();
+        }
         if (user) {
             const addr = user.publicKey;
             setWalletState(addr);
@@ -111,7 +114,7 @@ export default function App() {
         <main className="app">
             {/* ---- Hero ---- */}
             <section className="hero">
-                <span className="kicker">Stellar Soroban Project 36</span>
+                <span className="kicker">Nero Chain Project</span>
                 <span className="hero-icon">&#127942;</span>
                 <h1>Donation Tracker</h1>
                 <p className="subtitle">Create causes, donate, and track fundraising progress with a leaderboard.</p>
@@ -156,7 +159,7 @@ export default function App() {
                                 </div>
                                 <div className="field">
                                     <label htmlFor="organizer">Organizer Address</label>
-                                    <input id="organizer" name="organizer" value={form.organizer} onChange={setField} placeholder="G..." />
+                                    <input id="organizer" name="organizer" value={form.organizer} onChange={setField} placeholder="0x..." />
                                     <span className="field-helper">Auto-filled from connected wallet</span>
                                 </div>
                                 <div className="field">
@@ -164,9 +167,9 @@ export default function App() {
                                     <input id="name" name="name" value={form.name} onChange={setField} />
                                 </div>
                                 <div className="field">
-                                    <label htmlFor="goalAmount">Goal Amount (i128)</label>
+                                    <label htmlFor="goalAmount">Goal Amount (NERO)</label>
                                     <input id="goalAmount" name="goalAmount" value={form.goalAmount} onChange={setField} type="number" />
-                                    <span className="field-helper">Target fundraising goal in base units</span>
+                                    <span className="field-helper">Target fundraising goal in NERO</span>
                                 </div>
                                 <div className="field full">
                                     <label htmlFor="description">Description</label>
@@ -190,13 +193,13 @@ export default function App() {
                             <div className="field-group">
                                 <div className="field">
                                     <label htmlFor="donor">Donor Address</label>
-                                    <input id="donor" name="donor" value={form.donor} onChange={setField} placeholder="G..." />
+                                    <input id="donor" name="donor" value={form.donor} onChange={setField} placeholder="0x..." />
                                     <span className="field-helper">Auto-filled from connected wallet</span>
                                 </div>
                                 <div className="field">
-                                    <label htmlFor="donationAmount">Amount (i128)</label>
+                                    <label htmlFor="donationAmount">Amount (NERO)</label>
                                     <input id="donationAmount" name="donationAmount" value={form.donationAmount} onChange={setField} type="number" />
-                                    <span className="field-helper">Amount to donate in base units</span>
+                                    <span className="field-helper">Amount to donate in NERO</span>
                                 </div>
                                 <div className="field full">
                                     <label htmlFor="donationMessage">Donation Message</label>

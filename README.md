@@ -1,72 +1,44 @@
-# Stellar Donation Tracker (Soroban)
+<div align="center">
+  <img src="./public/logo.png" width="200" alt="Nero Donation Tracker Logo">
+</div>
 
-A React + Vite App for creating donation causes, donating with Freighter, and querying leaderboard-style stats from a Soroban smart contract on Stellar Testnet.
+# Nero Chain Donation Tracker
 
-**Contract Address** - https://stellar.expert/explorer/testnet/contract/CBYFN32STXT2F3UPOL5EMROGFV46F6DP3QLODDR7GKYDETWFU2D2APY3
+A React + Vite DApp for creating donation causes, securely donating with MetaMask, and querying leaderboard-style stats from a Solidity smart contract deployed on the **Nero Testnet**.
+
+**Contract Address** - `0xc86Dc542dF5E5Ea3ec9674aC2dc5C4F62d867131`  
+**Network** - Nero Testnet (Chain ID: 689)
 
 ## Table of Contents
 
 - [What This App Does](#what-this-app-does)
-- [Screenshots](#screenshots)
 - [Tech Stack](#tech-stack)
 - [Project Structure](#project-structure)
 - [Frontend Flow](#frontend-flow)
-- [Contract + Client API Mapping](#contract--client-api-mapping)
-- [Network Configuration](#network-configuration)
+- [Contract & API Methods](#contract--api-methods)
 - [Prerequisites](#prerequisites)
-- [Run Frontend](#run-frontend)
-- [Build/Test Contract](#buildtest-contract)
-- [How To Use](#how-to-use)
-- [Notes](#notes)
+- [Run Locally](#run-locally)
+- [Deploy Contract](#deploy-contract)
 - [Troubleshooting](#troubleshooting)
 
 ## What This App Does
 
-- Connects to Freighter wallet and reads the active public key.
-- Creates causes with organizer, name, description, and goal amount.
-- Sends donation transactions to a selected cause.
-- Reads contract state for:
-	- Cause by id
-	- List of cause ids
-	- Donor total for a cause
-	- Top donation per cause
-	- Total cause count
-
-## Screenshots
-
-### 1. Landing Hero and Feature Highlights
-
-Shows the landing section in index.html with:
-- Hero headline and CTA buttons ("Launch Donation App", "Learn Soroban")
-- Right-side contract highlight panel (Create Cause, Donate, Leaderboard)
-- Three feature cards (Create Causes, Secure Donations, Read Metrics)
-
-![Landing and entry view](./public/ss1.png)
-
-### 2. Create Cause Tab with Connected Wallet
-
-Shows the app in the Create Cause tab with:
-- Connected wallet bar and reconnect button
-- Cause form fields (cause id, organizer address, cause name, goal amount, description)
-- Create Cause submit action
-
-![Create cause and wallet section](./public/ss2.png)
-
-### 3. Leaderboard Queries and Tracker Feed Output
-
-Shows the app in the Leaderboard tab with:
-- Query buttons (Donor Total, Top Donation, Get Cause, List Causes, Cause Count)
-- Tracker Feed panel displaying query output (list of cause ids)
-- Connected wallet status and active Leaderboard tab state
-
-![Donation and leaderboard view](./public/ss3.png)
+- **Web3 Integration**: Connects seamlessly to MetaMask.
+- **Cause Management**: Create campaigns with organizer details, title, description, and NERO goal amounts.
+- **Secure Payments**: Sends transaction requests (in NERO) to directly fund selected causes.
+- **On-chain Leaderboard**: Reads real-time EVM state for:
+  - Cause information by ID
+  - Donor totals for a specific cause
+  - Top donation amounts
+  - Total number of active causes
 
 ## Tech Stack
 
-- Frontend: React 19 + Vite
-- Wallet: @stellar/freighter-api
-- Chain SDK: @stellar/stellar-sdk
-- Contract: Soroban (Rust, no_std)
+- **Frontend:** React 19 + Vite
+- **Web3 Provider:** `ethers.js` (v6)
+- **Wallet Provider:** MetaMask (`window.ethereum`)
+- **Smart Contracts:** Solidity (`^0.8.20`)
+- **Blockchain Framework:** Hardhat
 
 ## Project Structure
 
@@ -79,122 +51,79 @@ Shows the app in the Leaderboard tab with:
 │  ├─ App.css
 │  └─ index.css
 ├─ lib/
-│  └─ stellar.js
-└─ contract/
-	 ├─ Cargo.toml
-	 └─ contracts/
-			└─ hello-world/
-				 ├─ Cargo.toml
-				 ├─ Makefile
-				 └─ src/
-						└─ lib.rs
+│  └─ nero.js (Web3 integration layer)
+├─ contracts/
+│  └─ DonationTracker.sol (Solidity contract)
+├─ scripts/
+│  └─ deploy.cjs (Hardhat deployment script)
+├─ hardhat.config.cjs
+└─ package.json
 ```
 
 ## Frontend Flow
 
-1. Landing section is rendered in index.html.
-2. React app mounts in the root element and renders App.jsx.
-3. App tabs:
-	 - Create Cause
-	 - Donate
-	 - Leaderboard
-4. Actions call lib/stellar.js, which signs write transactions through Freighter and simulates read calls through Soroban RPC.
+1. The landing UI is rendered via `index.html`.
+2. React mounts the application via `src/main.jsx` and renders `App.jsx`.
+3. The interface is divided into three core tabs:
+   - **Create Cause**
+   - **Donate**
+   - **Leaderboard**
+4. User actions call `lib/nero.js`, which handles constructing the `ethers` payloads, prompting MetaMask signatures, and executing read/write calls against the deployed smart contract.
 
-## Contract + Client API Mapping
+## Contract & API Methods
 
-Contract methods in Rust (contract/contracts/hello-world/src/lib.rs):
+**Solidity Methods (`contracts/DonationTracker.sol`)**:
+- `createCause(string _name, string _description, uint256 _goalAmount)`
+- `donateToCause(uint256 _causeId, string _message) payable`
+- `getCause(uint256 _causeId)`
+- `getDonorTotal(uint256 _causeId, address _donor)`
+- `causeCount()`
 
-- create_cause(id, organizer, name, description, goal_amount)
-- donate_to_cause(cause_id, donor, amount, message)
-- get_cause(id) -> Option<Cause>
-- list_causes() -> Vec<Symbol>
-- get_donor_total(cause_id, donor) -> i128
-- get_top_donation(cause_id) -> i128
-- get_cause_count() -> u32
-
-Client functions in lib/stellar.js:
-
-- createCause(payload)
-- donateToCause(payload)
-- getCause(id)
-- listCauses()
-- getDonorTotal(causeId, donor)
-- getTopDonation(causeId)
-- getCauseCount()
-
-## Network Configuration
-
-Configured in lib/stellar.js:
-
-- RPC URL: https://soroban-testnet.stellar.org
-- Network passphrase: Stellar Testnet
-- Contract ID: CBYFN32STXT2F3UPOL5EMROGFV46F6DP3QLODDR7GKYDETWFU2D2APY3
-- Demo read address: GDYNRRYKSBGG5MVV7JOOXAFTAMHDKX5AQVJZM6WVLGJIENN5FT2MAPKL
+**Client Functions (`lib/nero.js`)**:
+- `connectWallet()`
+- `createCause(payload)`
+- `donateToCause(payload)`
+- `getCause(id)`
+- `listCauses()`
+- `getDonorTotal(causeId, donor)`
+- `getTopDonation(causeId)`
+- `getCauseCount()`
 
 ## Prerequisites
 
 - Node.js 18+ (or newer LTS)
 - npm
-- Freighter wallet browser extension
-- A Stellar testnet account in Freighter
+- **MetaMask** browser extension
+- A dev account loaded with **Testnet NERO** (from the [Nero Faucet](https://app.testnet.nerochain.io/faucet))
 
-Optional for contract build/test:
-
-- Rust toolchain
-- Soroban CLI (stellar)
-
-## Run Frontend
+## Run Locally
 
 ```bash
 npm install
 npm run dev
 ```
+Navigate to `http://localhost:5173` to interact with the application.
 
-Other scripts:
+## Deploy Contract
 
-```bash
-npm run build
-npm run preview
-npm run lint
-```
+If you want to deploy your own instance of the smart contract to the Nero Testnet:
 
-## Build/Test Contract
-
-From contract/contracts/hello-world:
-
-```bash
-make build
-make test
-```
-
-Equivalent direct commands:
-
-```bash
-stellar contract build
-cargo test
-```
-
-## How To Use
-
-1. Open the app in browser.
-2. Click Connect Wallet.
-3. In Create Cause tab, submit a cause.
-4. In Donate tab, donate to an existing cause id.
-5. In Leaderboard tab, query donor totals, top donation, cause list, and cause count.
-
-## Notes
-
-- Write calls require Freighter authorization and signature.
-- Read calls use simulation against Soroban RPC.
-- Amount fields are passed as i128 values; use integer base units.
+1. Create a `.env` file in the root directory.
+2. Add your MetaMask private key (ensure it has Testnet NERO):
+   ```text
+   PRIVATE_KEY=0xYourPrivateKeyHere
+   ```
+3. Run the Hardhat deployment script:
+   ```bash
+   npx hardhat run scripts/deploy.cjs --network neroTestnet
+   ```
+4. Copy the new contract address and update `CONTRACT_ADDRESS` in `lib/nero.js`.
 
 ## Troubleshooting
 
-- Wallet not connected:
-	- Ensure Freighter is installed and unlocked.
-	- Approve site access in Freighter.
-- Transaction signing failed:
-	- Confirm the active account and network in Freighter.
-- Read simulation failed:
-	- Verify contract id and testnet RPC availability.
-
+- **Wallet not connecting**:
+  - Make sure MetaMask is installed, unlocked, and you approve site access.
+- **Transaction Failing / "Insufficient Funds"**:
+  - Ensure your MetaMask is connected to the **Nero Testnet** (Chain ID: 689) and that you have claimed test NERO from the faucet.
+- **RPC Issues**:
+  - The default testnet RPC is `https://rpc-testnet.nerochain.io`. Ensure you aren't blocking it via firewall or extensions.
